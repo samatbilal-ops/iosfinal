@@ -56,7 +56,7 @@ class CatalogScreen extends StatelessWidget {
         body: ListView.separated(
           padding: const EdgeInsets.all(12),
           itemCount: kProducts.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 8),
+          separatorBuilder: (_, _) => const SizedBox(height: 8),
           itemBuilder: (context, i) => _ProductCard(product: kProducts[i]),
         ),
       ),
@@ -102,7 +102,9 @@ class _ProductCard extends StatelessWidget {
                   Text(product.brand,
                       style: TextStyle(color: theme.hintColor, fontSize: 12)),
                   const SizedBox(height: 6),
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         '\$${product.price.toStringAsFixed(2)}',
@@ -111,8 +113,7 @@ class _ProductCard extends StatelessWidget {
                           color: theme.colorScheme.primary,
                         ),
                       ),
-                      if (product.oldPrice != null) ...[
-                        const SizedBox(width: 8),
+                      if (product.oldPrice != null)
                         Text(
                           '\$${product.oldPrice!.toStringAsFixed(2)}',
                           style: TextStyle(
@@ -121,7 +122,6 @@ class _ProductCard extends StatelessWidget {
                             decoration: TextDecoration.lineThrough,
                           ),
                         ),
-                      ],
                     ],
                   ),
                   const SizedBox(height: 6),

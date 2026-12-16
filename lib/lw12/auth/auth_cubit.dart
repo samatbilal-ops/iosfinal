@@ -10,18 +10,17 @@ class AuthCubit extends Cubit<AuthState> {
 
   static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
-  final Duration _delay;
+  final Duration delay;
 
   /// [delay] simulates the network round trip; tests pass Duration.zero.
-  AuthCubit({Duration delay = const Duration(seconds: 2)})
-      : _delay = delay,
-        super(const AuthInitial());
+  AuthCubit({this.delay = const Duration(seconds: 2)})
+      : super(const AuthInitial());
 
   Future<void> login(String email, String password) async {
     if (state is AuthLoading) return; // ignore double taps
 
     emit(const AuthLoading());
-    await Future<void>.delayed(_delay); // simulated server call
+    await Future<void>.delayed(delay); // simulated server call
     if (isClosed) return; // screen was destroyed while we were waiting
 
     final cleanEmail = email.trim().toLowerCase();

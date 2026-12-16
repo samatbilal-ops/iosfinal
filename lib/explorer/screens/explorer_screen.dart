@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../utils/debouncer.dart';
 import '../../widgets/category_chips.dart';
 import '../models/product.dart';
 import '../services/product_api.dart';
@@ -28,10 +29,19 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   String _category = 'All';
   String _query = '';
 
+  // Search waits until the user stops typing (no rebuild on every key press).
+  final Debouncer _searchDebouncer = Debouncer();
+
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _searchDebouncer.dispose();
+    super.dispose();
   }
 
   /// Full load: shows the spinner, then success or error.
@@ -130,7 +140,9 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: TextField(
-                onChanged: (v) => setState(() => _query = v),
+                onChanged: (v) => _searchDebouncer.run(() {
+                  if (mounted) setState(() => _query = v);
+                }),
                 decoration: InputDecoration(
                   hintText: 'Search products...',
                   prefixIcon: const Icon(Icons.search),

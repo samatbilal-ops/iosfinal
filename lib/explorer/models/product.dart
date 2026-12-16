@@ -25,22 +25,28 @@ class Product {
 
   /// Type-safe parsing.
   /// JSON numbers can arrive as `int` (10) or `double` (10.5). A direct
-  /// `json['price'] as double` crashes on 10, so we cast to `num` first
-  /// and convert. Every field has a fallback, so a bad item never crashes the app.
+  /// `json['price'] as double` crashes on 10, so we check `is num`, cast to
+  /// `num` and convert with `toDouble()`. A wrong type (e.g. the String
+  /// "free") falls back to a default instead of throwing, so one bad item
+  /// never crashes the app.
   factory Product.fromJson(Map<String, dynamic> json) {
     final ratingJson = json['rating'];
     final ratingMap =
         ratingJson is Map<String, dynamic> ? ratingJson : <String, dynamic>{};
 
     return Product(
-      id: (json['id'] as num?)?.toInt() ?? 0,
+      id: json['id'] is num ? (json['id'] as num).toInt() : 0,
       title: _text(json['title'], 'Untitled product'),
-      price: (json['price'] as num?)?.toDouble() ?? 0.0,
+      price: json['price'] is num ? (json['price'] as num).toDouble() : 0.0,
       description: _text(json['description'], 'No description available.'),
       category: _text(json['category'], 'other'),
       imageUrl: _text(json['image'], ''),
-      rating: (ratingMap['rate'] as num?)?.toDouble() ?? 0.0,
-      reviewCount: (ratingMap['count'] as num?)?.toInt() ?? 0,
+      rating: ratingMap['rate'] is num
+          ? (ratingMap['rate'] as num).toDouble()
+          : 0.0,
+      reviewCount: ratingMap['count'] is num
+          ? (ratingMap['count'] as num).toInt()
+          : 0,
     );
   }
 

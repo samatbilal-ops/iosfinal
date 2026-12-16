@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show SocketException;
 
 import 'package:http/http.dart' as http;
 
@@ -20,7 +21,8 @@ class ApiException implements Exception {
 }
 
 class ProductApi {
-  static final Uri endpoint = Uri.parse('https://fakestoreapi.com/products');
+  static const String baseUrl = 'https://fakestoreapi.com/products';
+  static final Uri endpoint = Uri.parse(baseUrl);
 
   final http.Client _client;
   final Duration timeout;
@@ -29,12 +31,20 @@ class ProductApi {
   ProductApi({http.Client? client, this.timeout = const Duration(seconds: 10)})
       : _client = client ?? http.Client();
 
-  Future<List<Product>> fetchProducts() async {
+  /// GET /products -> all products.
+  Future<List<Product>> fetchProducts() => _get(endpoint, _parseList);
+
+  /// GET /products/{id} -> one product (used by deep links).
+  Future<Product> fetchProduct(int id) =>
+      _get(Uri.parse('$baseUrl/$id'), (body) => _parseOne(body, id));
+
+  /// One place for the request + every error case -> ApiException.
+  Future<T> _get<T>(Uri uri, T Function(String body) parse) async {
     try {
-      final response = await _client.get(endpoint).timeout(timeout);
+      final response = await _client.get(uri).timeout(timeout);
 
       if (response.statusCode == 200) {
-        return _parse(response.body);
+        return parse(response.body);
       } else if (response.statusCode == 404) {
         throw const ApiException(
           'Products were not found (404).',
@@ -58,8 +68,14 @@ class ProductApi {
         'The request timed out after 10 seconds.',
         isOffline: true,
       );
+    } on SocketException {
+      // dart:io (Android / iOS): airplane mode, no Wi-Fi, DNS failure.
+      throw const ApiException(
+        'No internet connection. Check your network and try again.',
+        isOffline: true,
+      );
     } on http.ClientException {
-      // thrown for "no internet", DNS failure, blocked request, ...
+      // package:http wraps network failures (also the only one on Web).
       throw const ApiException(
         'No internet connection. Check your network and try again.',
         isOffline: true,
@@ -71,7 +87,7 @@ class ProductApi {
     }
   }
 
-  List<Product> _parse(String body) {
+  List<Product> _parseList(String body) {
     final decoded = jsonDecode(body);
     if (decoded is! List) {
       throw const FormatException('Expected a JSON list');
@@ -80,5 +96,17 @@ class ProductApi {
         .whereType<Map<String, dynamic>>()
         .map(Product.fromJson)
         .toList();
+  }
+
+  Product _parseOne(String body, int id) {
+    // fakestoreapi answers 200 with an empty body for an unknown id.
+    if (body.trim().isEmpty || body.trim() == 'null') {
+      throw ApiException('Product #$id was not found.', statusCode: 404);
+    }
+    final decoded = jsonDecode(body);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Expected a JSON object');
+    }
+    return Product.fromJson(decoded);
   }
 }

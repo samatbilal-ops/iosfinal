@@ -1,0 +1,11 @@
+# Generate with:  dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/branding/icon.png"
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: "assets/branding/icon.png"
+    background_color: "#FF5722"
+    theme_color: "#FF5722"

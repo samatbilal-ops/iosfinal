@@ -2,7 +2,7 @@
 
 ## 1. Пакеттер
 ```
-flutter pub add image_picker geolocator permission_handler path_provider
+flutter pub add image_picker geolocator permission_handler
 flutter pub get
 ```
 

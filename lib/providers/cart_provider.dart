@@ -1,23 +1,29 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import '../models/cart_item.dart';
 import '../models/product.dart';
+import '../services/cart_storage.dart';
 
-/// One line in the cart.
-class CartItem {
-  final Product product;
-  int quantity;
-  int? size;
-
-  CartItem({required this.product, this.quantity = 1, this.size});
-
-  double get subtotal => product.price * quantity;
-}
+// Existing screens import CartItem from here.
+export '../models/cart_item.dart';
 
 /// Global cart state. Every screen that reads it is rebuilt automatically
 /// after notifyListeners(), so Catalog and Cart are always in sync.
+///
+/// With a [CartStorage] the cart is restored from disk on start and saved
+/// after every change ("Kill App & Restart" keeps the cart).
 class CartProvider extends ChangeNotifier {
   // Map keeps insertion order -> the cart shows items in the order they were added.
   final Map<String, CartItem> _items = {};
+  final CartStorage? _storage;
+
+  CartProvider({CartStorage? storage}) : _storage = storage {
+    for (final item in storage?.load() ?? const <CartItem>[]) {
+      _items[item.product.id] = item;
+    }
+  }
 
   // ---------- Read-only state ----------
   List<CartItem> get items => List.unmodifiable(_items.values);
@@ -32,17 +38,24 @@ class CartProvider extends ChangeNotifier {
   bool contains(String id) => _items.containsKey(id);
   int indexOf(String id) => _items.keys.toList().indexOf(id);
 
+  /// Save to disk, then tell the UI.
+  void _commit() {
+    final storage = _storage;
+    if (storage != null) unawaited(storage.save(_items.values.toList()));
+    notifyListeners();
+  }
+
   // ---------- Actions ----------
 
   /// Catalog "Add to Cart" toggle. Returns true if the product is now in the cart.
   bool toggle(Product product) {
     if (contains(product.id)) {
       _items.remove(product.id);
-      notifyListeners();
+      _commit();
       return false;
     }
     _items[product.id] = CartItem(product: product);
-    notifyListeners();
+    _commit();
     return true;
   }
 
@@ -59,27 +72,27 @@ class CartProvider extends ChangeNotifier {
         size: size,
       );
     }
-    notifyListeners();
+    _commit();
   }
 
   void increment(String id) {
     final item = _items[id];
     if (item == null) return;
     item.quantity++;
-    notifyListeners();
+    _commit();
   }
 
   void decrement(String id) {
     final item = _items[id];
     if (item == null || item.quantity <= 1) return;
     item.quantity--;
-    notifyListeners();
+    _commit();
   }
 
   /// Removes one product. Returns the removed line (for UNDO).
   CartItem? remove(String id) {
     final removed = _items.remove(id);
-    if (removed != null) notifyListeners();
+    if (removed != null) _commit();
     return removed;
   }
 
@@ -91,14 +104,14 @@ class CartProvider extends ChangeNotifier {
     _items
       ..clear()
       ..addEntries(entries);
-    notifyListeners();
+    _commit();
   }
 
   /// "Clear All". Returns the removed lines (for UNDO).
   List<CartItem> clear() {
     final removed = List<CartItem>.of(_items.values);
     _items.clear();
-    notifyListeners();
+    _commit();
     return removed;
   }
 
@@ -107,6 +120,6 @@ class CartProvider extends ChangeNotifier {
     for (final line in lines) {
       _items[line.product.id] = line;
     }
-    notifyListeners();
+    _commit();
   }
 }

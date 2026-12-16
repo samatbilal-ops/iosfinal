@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../explorer/screens/deep_link_product_screen.dart';
 import '../lw12/auth/auth_cubit.dart';
 import '../lw12/screens/login_screen.dart';
 import '../lw13/screens/photo_diary_screen.dart';
 import '../providers/cart_provider.dart';
+import '../utils/deep_link.dart';
 
 /// Tab 3: profile / settings (name comes from the registration form).
 class ProfileTab extends StatefulWidget {
@@ -26,6 +28,53 @@ class ProfileTab extends StatefulWidget {
 class _ProfileTabState extends State<ProfileTab> {
   bool _notifications = true;
   bool _newsletter = false;
+
+  /// Test tool for the deep link `narxoz://store/product/<id>`
+  /// (the real OS link goes through the same parser + route).
+  Future<void> _openDeepLinkDialog(BuildContext context) async {
+    final controller = TextEditingController(text: 'narxoz://store/product/3');
+    final link = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Open deep link'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Link',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            child: const Text('Open'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (link == null || !context.mounted) return;
+
+    final id = parseProductId(link);
+    if (id == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(
+          content: Text('Not a product link. Use narxoz://store/product/<id>'),
+        ));
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DeepLinkProductScreen(productId: id),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -121,6 +170,15 @@ class _ProfileTabState extends State<ProfileTab> {
                 builder: (_) => const PhotoDiaryScreen(),
               ),
             ),
+          ),
+        ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.link),
+            title: const Text('Open deep link'),
+            subtitle: const Text('narxoz://store/product/3'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _openDeepLinkDialog(context),
           ),
         ),
         const SizedBox(height: 12),

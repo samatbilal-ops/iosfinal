@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../data/product_generator.dart';
 import '../explorer/screens/explorer_screen.dart';
 import '../models/product.dart';
+import '../providers/favorites_provider.dart';
 import '../widgets/cart_badge_button.dart';
 import 'detail_screen.dart';
 import 'favorites_tab.dart';
@@ -31,22 +33,17 @@ class _RootScreenState extends State<RootScreen> {
 
   int _index = 0;
   bool _cloudOpened = false; // the API is called only when the tab is first opened
-  final Set<String> _favoriteIds = {};
-
-  void _toggleFavorite(String id) {
-    setState(() {
-      if (!_favoriteIds.remove(id)) _favoriteIds.add(id);
-    });
-  }
 
   // Navigator.push: send the complete Product object to DetailScreen.
+  // context.read: a one-time action inside a callback (no rebuild needed).
   void _openDetail(Product product) {
+    final favs = context.read<FavoritesProvider>();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => DetailScreen(
           product: product,
-          isFavorite: _favoriteIds.contains(product.id),
-          onToggleFavorite: () => _toggleFavorite(product.id),
+          isFavorite: favs.contains(product.id),
+          onToggleFavorite: () => favs.toggle(product.id),
         ),
       ),
     );
@@ -54,8 +51,10 @@ class _RootScreenState extends State<RootScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // context.watch: rebuild this screen (and the badge) when favorites change.
+    final favs = context.watch<FavoritesProvider>();
     final favorites =
-        allKnownProducts().where((p) => _favoriteIds.contains(p.id)).toList();
+        allKnownProducts().where((p) => favs.contains(p.id)).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -68,15 +67,15 @@ class _RootScreenState extends State<RootScreen> {
         index: _index,
         children: [
           FeedTab(
-            favoriteIds: _favoriteIds,
+            favoriteIds: favs.ids,
             onOpen: _openDetail,
-            onToggleFavorite: _toggleFavorite,
+            onToggleFavorite: (id) => favs.toggle(id),
           ),
           _cloudOpened ? const ExplorerScreen() : const SizedBox.shrink(),
           FavoritesTab(
             favorites: favorites,
             onOpen: _openDetail,
-            onToggleFavorite: _toggleFavorite,
+            onToggleFavorite: (id) => favs.toggle(id),
           ),
           ProfileTab(
             userName: widget.userName,

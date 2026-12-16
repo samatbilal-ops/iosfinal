@@ -117,11 +117,10 @@ class CartScreen extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Row(
-                            children: [
-                              Text('${cart.productCount} product(s), '
-                                  '${cart.totalQuantity} pair(s)'),
-                            ],
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text('${cart.productCount} product(s), '
+                                '${cart.totalQuantity} pair(s)'),
                           ),
                           const SizedBox(height: 4),
                           Row(

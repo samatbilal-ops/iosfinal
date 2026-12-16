@@ -506,7 +506,7 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                     SizedBox(width: 10),
-                    Text('Waiting for GPS lock…'),
+                    Expanded(child: Text('Waiting for GPS lock…')),
                   ],
                 ),
               ),

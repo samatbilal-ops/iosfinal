@@ -1,4 +1,4 @@
-/// Pure formatting helpers (easy to unit-test, no Flutter needed).
+// Pure formatting helpers (easy to unit-test, no Flutter needed).
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
